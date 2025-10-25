@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detector de Interacciones</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    <style>
+        /* BASE & LAYOUT */
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: #818cf8;
+            --accent: #ec4899;
+            --background: #0d121c;
+            --surface: #1a2333;
+            --surface-light: #2c3a50;
+            --text-primary: #e0e7ff;
+            --text-secondary: #aeb8cc;
+            --text-muted: #64748b;
+            --success: #10b981;
+            --error: #ef4444;
+            --border: rgba(148, 163, 184, 0.15);
+            --shadow-color: rgba(99, 102, 241, 0.25);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--background);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow-x: hidden;
+            will-change: transform;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.08) 0%, transparent 50%);
+            animation: rotate 45s linear infinite;
+            pointer-events: none;
+            will-change: transform;
+        }
+
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* MAIN CONTAINER */
+        #main-app {
+            width: 100%;
+            max-width: 1200px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            position: relative;
+            z-index: 1;
+            animation: fadeIn 0.8s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* HEADER */
+        h1 {
+            grid-column: 1 / -1;
+            text-align: center;
+            font-size: clamp(2.5rem, 6vw, 4rem);
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--primary-light) 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 1.5rem;
+            letter-spacing: -0.05em;
+        }
+
+        /* CARDS */
+        .container {
+            background: rgba(26, 35, 51, 0.5);
+            backdrop-filter: blur(25px);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .container:hover {
+            border-color: var(--primary);
+            box-shadow: 0 15px 45px var(--shadow-color);
+            transform: translateY(-5px);
+        }
+
+        h2 {
+            color: var(--text-primary);
+            font-size: 1.4rem;
+            font-weight: 700;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            letter-spacing: -0.01em;
+        }
+
+        /* BUTTON TOOLBAR */
+        .button-toolbar {
+            display: flex;
+            gap: 0.75rem;
+            justify-content: flex-end;
+        }
+
+        .toolbar-button {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.2) 0%, rgba(236, 72, 153, 0.2) 100%);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            color: var(--text-primary);
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .toolbar-button:hover {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.35) 0%, rgba(236, 72, 153, 0.35) 100%);
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px var(--shadow-color);
+        }
+
+        .toolbar-button:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        .toolbar-button.clear-btn {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(220, 38, 38, 0.2) 100%);
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+
+        .toolbar-button.clear-btn:hover {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.35) 0%, rgba(220, 38, 38, 0.35) 100%);
+            border-color: var(--error);
+        }
+
+        /* INPUT AREA */
+        .input-wrapper {
+            position: relative;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #scriptInput {
+            width: 100%;
+            height: 100%;
+            min-height: 400px;
+            background: var(--surface-light);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            font-size: 1rem;
+            line-height: 1.7;
+            color: var(--text-primary);
+            resize: vertical;
+            transition: all 0.3s ease;
+            font-family: 'Inconsolata', 'SF Mono', monospace;
+        }
+
+        #scriptInput:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+            background: var(--surface);
+        }
+
+        /* OUTPUT AREA */
+        #outputContainer {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            overflow-y: auto;
+            height: 100%;
+            min-height: 400px;
+            background: var(--surface-light);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+        }
+
+        #outputContainer::-webkit-scrollbar { width: 8px; }
+        #outputContainer::-webkit-scrollbar-track { background: transparent; }
+        #outputContainer::-webkit-scrollbar-thumb { background: var(--surface-light); border-radius: 4px; border: 2px solid var(--surface-light); }
+        #outputContainer::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        .placeholder-text {
+            color: var(--text-muted);
+            font-style: italic;
+            text-align: center;
+            padding: 3rem 1rem;
+            font-size: 1.05rem;
+            user-select: none;
+        }
+
+        /* INTERACTION BUTTONS */
+        .interaction-button {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(236, 72, 153, 0.15) 100%);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            color: var(--text-primary);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            text-align: left;
+            opacity: 0;
+            transform: translateY(20px);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .interaction-button.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .interaction-button.current {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.3) 0%, rgba(236, 72, 153, 0.3) 100%);
+            border-color: var(--primary);
+            box-shadow: 0 10px 30px var(--shadow-color);
+        }
+
+        .interaction-button.copied {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.3) 0%, rgba(5, 150, 105, 0.3) 100%);
+            border-color: var(--success);
+        }
+
+        .interaction-button:hover {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.3) 0%, rgba(236, 72, 153, 0.3) 100%);
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px var(--shadow-color);
+        }
+
+        .interaction-button:active {
+            transform: translateY(0) scale(0.98);
+        }
+        
+        /* New line for specific term */
+        .interaction-button span:last-child {
+            font-weight: 400;
+            color: var(--text-secondary);
+            font-style: italic;
+            font-size: 0.9rem;
+            margin-left: 1rem;
+            max-width: 50%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            text-align: right;
+        }
+
+        /* COPY NEXT BUTTON */
+        #copyNextButton {
+            width: 100%;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            border: none;
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        #copyNextButton:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(99, 102, 241, 0.5);
+        }
+
+        #copyNextButton:active:not(:disabled) {
+            transform: translateY(0) scale(0.98);
+        }
+
+        #copyNextButton:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: linear-gradient(135deg, var(--text-muted) 0%, var(--surface-light) 100%);
+            box-shadow: none;
+        }
+
+        /* TOAST */
+        #copy-toast {
+            position: fixed;
+            bottom: -100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(45deg, var(--success) 0%, #059669 100%);
+            color: white;
+            padding: 1.2rem 2.5rem;
+            border-radius: 14px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            z-index: 1000;
+            transition: bottom 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            box-shadow: 0 10px 40px rgba(16, 185, 129, 0.5);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        #copy-toast .toast-icon {
+            font-size: 1.5rem;
+            line-height: 1;
+        }
+        
+        /* SPINNER */
+        .spinner {
+            border: 3px solid rgba(99, 102, 241, 0.2);
+            border-top: 3px solid var(--accent);
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 0.6s linear infinite;
+            display: none;
+        }
+
+        .spinner.active {
+            display: block;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 900px) {
+            #main-app {
+                grid-template-columns: 1fr;
+                gap: 1.5rem;
+            }
+            body { padding: 1rem; }
+            h1 { font-size: 2.2rem; margin-bottom: 1rem; }
+            .container { padding: 1.5rem; }
+            #scriptInput, #outputContainer { min-height: 300px; }
+        }
+
+        @media (max-width: 480px) {
+            h1 { font-size: 1.8rem; }
+            .container { padding: 1.25rem; }
+            .interaction-button { padding: 0.75rem 1rem; font-size: 0.9rem; }
+            .button-toolbar { flex-wrap: wrap; }
+            .toolbar-button { font-size: 0.85rem; padding: 0.5rem 1rem; }
+        }
+    </style>
+</head>
+<body>
+    <div id="main-app">
+        <h1>Detector de Interacciones</h1>
+
+        <div class="container">
+            <h2>
+                📝 Pega tu guion aquí
+                <div class="button-toolbar">
+                    <button id="pasteButton" class="toolbar-button" title="Pegar desde el portapapeles">
+                        📋 Pegar
+                    </button>
+                    <button id="clearButton" class="toolbar-button clear-btn" title="Limpiar guion">
+                        ✕ Limpiar
+                    </button>
+                </div>
+            </h2>
+            <div class="input-wrapper">
+                <textarea id="scriptInput" placeholder="Escribe o pega tu guion...
+
+Ejemplo:
+No olvides darle al corazoncito si te gustó.
+Y por favor, sígueme para más contenido.
+Me encantaría leer tu opinión en los comentarios.
+Guarda este video para verlo más tarde.
+Sería genial si lo compartes con un amigo."></textarea>
+            </div>
+        </div>
+
+        <div class="container">
+            <h2>
+                ✨ Interacciones Detectadas
+                <div id="processingSpinner" class="spinner"></div>
+            </h2>
+            <div id="outputContainer">
+                <p class="placeholder-text" id="initialPlaceholder">Empieza a escribir o pegar tu guion a la izquierda.</p>
+            </div>
+            <button id="copyNextButton" disabled>
+                📋 Copiar y Siguiente
+            </button>
+        </div>
+    </div>
+
+    <div id="copy-toast"></div>
+
+    <script>
+        // --- El "Algoritmo" de Detección Semántica ---
+        const interactionRules = [
+            { term: 'Comentarios', emoji: '💬', regex: /\b(coment(a|ar|ario|arios|en)|opin(i|ión|iones)|respond(e|er|an)|dime|d(é|e)jame saber|te leo|escrib(e|ir|an)|pon(lo|gan)|pregunt(a|as|en)|cu(é|e)nta(me|nos))\b/ig },
+            { term: 'Like', emoji: '❤️', regex: /\b(like|gusta|coraz(ó|o)n|corazoncito|me gusta|pulgar arriba|doble toque|pulsa(le)? al coraz(ó|o)n|apoya|reacciona)\b/ig },
+            { term: 'Compartir', emoji: '🔗', regex: /\b(compart(e|ir|an|elo)|reenv(í|i)a(r|lo)?|env(í|i)a(selo)?|pasa(lo)?|etiquet(a|ar)|menciona)\b/ig },
+            { term: 'Guardar', emoji: '💾', regex: /\b(guard(a|ar|en|elo)|salv(a|ar)|bander(í|i)n|guardatelo|copi(a|ar) el enlace|copi(a|ar) link)\b/ig },
+            { term: 'Seguir', emoji: '➕', regex: /\b(segu(ir|irme|idme|imos)|s(í|i)gue(me)?|follow|suscr(í|i)be(te)?|s(ú|u)mate|un(e|ir)te)\b/ig }
+        ];
+
+        // --- Elementos del DOM ---
+        const scriptInput = document.getElementById('scriptInput');
+        const outputContainer = document.getElementById('outputContainer');
+        const copyToast = document.getElementById('copy-toast');
+        const clearButton = document.getElementById('clearButton');
+        const pasteButton = document.getElementById('pasteButton');
+        const copyNextButton = document.getElementById('copyNextButton');
+        const processingSpinner = document.getElementById('processingSpinner');
+        
+        let toastTimer;
+        let detectedInteractions = [];
+        let currentIndex = 0;
+
+        // --- Utilidad: Debounce ---
+        function debounce(func, delay) {
+            let timeout;
+            return function(...args) {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => func.apply(this, args), delay);
+            };
+        }
+
+        // --- Función de Procesamiento principal ---
+        function processScript() {
+            const text = scriptInput.value;
+            outputContainer.innerHTML = '';
+            processingSpinner.classList.add('active');
+            currentIndex = 0;
+            detectedInteractions = [];
+
+            if (text.trim() === '') {
+                outputContainer.innerHTML = '<p class="placeholder-text">Empieza a escribir o pegar tu guion a la izquierda.</p>';
+                processingSpinner.classList.remove('active');
+                copyNextButton.disabled = true;
+                return;
+            }
+            
+            setTimeout(() => {
+                const matches = [];
+
+                interactionRules.forEach(rule => {
+                    // Usar matchAll para encontrar todas las coincidencias
+                    const allMatches = text.matchAll(rule.regex);
+                    for (const match of allMatches) {
+                        matches.push({
+                            index: match.index, 
+                            term: rule.term,  
+                            emoji: rule.emoji,
+                            // Almacena la palabra o frase exacta que coincidió
+                            matchedText: match[0] 
+                        });
+                    }
+                });
+
+                // Ordenar por índice para procesar en orden de aparición
+                matches.sort((a, b) => a.index - b.index);
+                
+                // Filtrar para obtener la primera coincidencia de cada tipo de interacción
+                const uniqueTerms = new Set();
+                const uniqueMatches = matches.filter(match => {
+                    if (uniqueTerms.has(match.term)) {
+                        return false;
+                    }
+                    uniqueTerms.add(match.term);
+                    return true;
+                });
+
+                if (uniqueMatches.length === 0) {
+                    outputContainer.innerHTML = '<p class="placeholder-text">😕 No se detectaron interacciones en el guion.</p>';
+                    copyNextButton.disabled = true;
+                } else {
+                    detectedInteractions = uniqueMatches;
+                    uniqueMatches.forEach((match, index) => {
+                        const button = document.createElement('button');
+                        button.className = 'interaction-button';
+                        // Mostrar la categoría y la palabra exacta detectada
+                        button.innerHTML = `<span>${match.emoji} ${match.term}</span><span>"${match.matchedText}"</span>`;
+                        button.dataset.index = index;
+                        
+                        setTimeout(() => {
+                            button.classList.add('show');
+                            if (index === 0) {
+                                button.classList.add('current');
+                            }
+                        }, index * 100);
+                        
+                        button.onclick = () => {
+                            copySpecificInteraction(index);
+                        };
+                        
+                        outputContainer.appendChild(button);
+                    });
+                    
+                    copyNextButton.disabled = false;
+                }
+                processingSpinner.classList.remove('active');
+            }, 100);
+        }
+
+        // --- Copiar interacción específica ---
+        function copySpecificInteraction(index) {
+            if (index >= detectedInteractions.length) return;
+            
+            const match = detectedInteractions[index];
+            // *** CORRECCIÓN CLAVE: Copiar 'matchedText' en lugar de 'term' ***
+            navigator.clipboard.writeText(match.matchedText).then(() => {
+                // Notificar que se copió la palabra exacta
+                showToast(match.emoji, match.matchedText, true); 
+                
+                // Marcar como copiado
+                const buttons = outputContainer.querySelectorAll('.interaction-button');
+                buttons[index].classList.add('copied');
+                buttons[index].classList.remove('current');
+            }).catch(err => {
+                console.error('Error al copiar: ', err);
+                showToast('❌', match.matchedText, false);
+            });
+        }
+
+        // --- Copiar y avanzar al siguiente ---
+        function copyAndNext() {
+            if (currentIndex >= detectedInteractions.length) return;
+            
+            const match = detectedInteractions[currentIndex];
+            // *** CORRECCIÓN CLAVE: Copiar 'matchedText' en lugar de 'term' ***
+            navigator.clipboard.writeText(match.matchedText).then(() => {
+                // Notificar que se copió la palabra exacta
+                showToast(match.emoji, match.matchedText, true); 
+                
+                const buttons = outputContainer.querySelectorAll('.interaction-button');
+                buttons[currentIndex].classList.add('copied');
+                buttons[currentIndex].classList.remove('current');
+                
+                currentIndex++;
+                
+                if (currentIndex < detectedInteractions.length) {
+                    buttons[currentIndex].classList.add('current');
+                    buttons[currentIndex].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                } else {
+                    copyNextButton.disabled = true;
+                    copyNextButton.textContent = '✓ Todos copiados';
+                }
+            }).catch(err => {
+                console.error('Error al copiar: ', err);
+                showToast('❌', match.matchedText, false);
+            });
+        }
+
+        // --- Mostrar toast ---
+        function showToast(emoji, text, success) {
+            // Asegurarse de que el texto no sea muy largo para el toast
+            const display_text = text.length > 30 ? text.substring(0, 27) + '...' : text; 
+            
+            if (success) {
+                copyToast.innerHTML = `<span class="toast-icon">${emoji}</span>¡**${display_text}** copiado!`;
+                copyToast.style.background = 'linear-gradient(45deg, var(--success) 0%, #059669 100%)';
+            } else {
+                copyToast.innerHTML = `<span class="toast-icon">❌</span>Error al copiar "${display_text}"`;
+                copyToast.style.background = 'linear-gradient(45deg, var(--error) 0%, #dc2626 100%)';
+            }
+            
+            clearTimeout(toastTimer);
+            copyToast.style.bottom = '30px';
+            toastTimer = setTimeout(() => {
+                copyToast.style.bottom = '-100px';
+            }, 2500);
+        }
+
+        // --- Event Listeners ---
+        const debouncedProcessScript = debounce(processScript, 300);
+        scriptInput.addEventListener('input', debouncedProcessScript);
+        
+        clearButton.addEventListener('click', () => {
+            scriptInput.value = '';
+            processScript();
+            scriptInput.focus();
+        });
+
+        pasteButton.addEventListener('click', async () => {
+            try {
+                const text = await navigator.clipboard.readText();
+                scriptInput.value = text;
+                processScript();
+                scriptInput.focus();
+                showToast('📋', 'Texto pegado', true);
+            } catch (err) {
+                console.error('Error al pegar: ', err);
+                showToast('❌', 'No se pudo pegar', false);
+            }
+        });
+
+        copyNextButton.addEventListener('click', copyAndNext);
+
+        // Inicialización
+        if(scriptInput.value.trim() !== "") {
+            processScript();
+        } else {
+            outputContainer.innerHTML = '<p class="placeholder-text">Empieza a escribir o pegar tu guion a la izquierda.</p>';
+        }
+    </script>
+</body>
+</html>
